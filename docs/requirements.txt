@@ -1,3 +1,5 @@
-myst-nb
-sphinx-autoapi
-sphinx-rtd-theme
+docutils==0.23.2
+myst-nb==1.4.0
+sphinx==9.2.0
+sphinx-autoapi==3.9.0
+sphinx-rtd-theme==3.1.1

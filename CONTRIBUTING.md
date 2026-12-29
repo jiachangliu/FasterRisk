@@ -59,6 +59,18 @@ Ready to contribute? Here's how to set up `fasterrisk` for local development.
 
 5. Commit your changes and open a pull request.
 
+## Build the documentation
+
+The documentation uses a separate Python 3.13 environment. From the repository
+root, run the following commands to build the HTML pages using the saved
+notebook outputs.
+
+```sh
+python3.13 -m venv build/docs-venv
+build/docs-venv/bin/python -m pip install -r docs/requirements.txt
+build/docs-venv/bin/python -m sphinx -b html docs docs/_build/html
+```
+
 ## Pull Request Guidelines
 
 Before you submit a pull request, check that it meets these guidelines:

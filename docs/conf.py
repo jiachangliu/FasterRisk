@@ -23,6 +23,9 @@ extensions = [
 ]
 autoapi_dirs = ["../src"]
 
+# Render saved examples without running notebooks that require external datasets.
+nb_execution_mode = "off"
+
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
