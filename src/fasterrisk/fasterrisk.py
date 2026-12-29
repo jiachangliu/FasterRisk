@@ -5,7 +5,7 @@ from fasterrisk.sparseBeamSearch import sparseLogRegModel, groupSparseLogRegMode
 from fasterrisk.sparseDiversePool import sparseDiversePoolLogRegModel, groupSparseDiversePoolLogRegModel
 from fasterrisk.rounding import starRaySearchModel
 
-from fasterrisk.utils import compute_logisticLoss_from_X_y_beta0_betas, get_all_product_booleans, get_support_indices, isEqual_upTo_8decimal, isEqual_upTo_16decimal, get_all_product_booleans, get_groupIndex_to_featureIndices, check_bounds
+from fasterrisk.utils import compute_logisticLoss_from_X_y_beta0_betas, get_all_product_booleans, get_support_indices, isEqual_upTo_8decimal, isEqual_upTo_16decimal, get_groupIndex_to_featureIndices, check_bounds
 
 from collections import defaultdict
 

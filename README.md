@@ -2,7 +2,7 @@
 
 [![docs](https://readthedocs.org/projects/fasterrisk/badge/?version=latest)](https://readthedocs.org/projects/fasterrisk/?badge=latest)
 [![pypi](https://img.shields.io/pypi/v/fasterrisk?color=blue)](https://pypi.org/project/fasterrisk/)
-[![license](https://img.shields.io/badge/License-BSD-brightgreen)](https://github.com/jiachangliu/FasterRisk/blob/main/LICENSE)
+[![license](https://img.shields.io/badge/License-BSD-brightgreen)](https://github.com/interpretml/FasterRisk/blob/main/LICENSE)
 [![Downloads](https://pepy.tech/badge/fasterrisk)](https://pepy.tech/project/fasterrisk)
 [![downloads](https://img.shields.io/pypi/dm/fasterrisk)](https://pypistats.org/packages/fasterrisk)
 [![arxiv badge](https://img.shields.io/badge/arXiv-2210.05846-red)](https://arxiv.org/abs/2210.05846)
@@ -12,9 +12,9 @@ This repository contains source code to our NeurIPS 2022 paper:
 [**FasterRisk: Fast and Accurate Interpretable Risk Scores**](https://arxiv.org/abs/2210.05846)
 
 - Documentation: [https://fasterrisk.readthedocs.io](https://fasterrisk.readthedocs.io)
-- GitHub: [https://github.com/jiachangliu/FasterRisk](https://github.com/jiachangliu/FasterRisk)
+- GitHub: [https://github.com/interpretml/FasterRisk](https://github.com/interpretml/FasterRisk)
 - PyPI: [https://pypi.org/project/fasterrisk/](https://pypi.org/project/fasterrisk/)
-- Free and open source software: [BSD license](https://github.com/jiachangliu/FasterRisk/blob/main/LICENSE)
+- Free and open source software: [BSD license](https://github.com/interpretml/FasterRisk/blob/main/LICENSE)
 
 # Table of Content <!-- omit in toc -->
 - [Introduction](#introduction)
@@ -50,15 +50,21 @@ We introduce an approach for efficiently producing a collection of high-quality 
 
 # Installation
 
+FasterRisk 0.2.0 requires Python 3.11 or later. If you use Python 3.8–3.10,
+create a new environment before upgrading.
+
 ```bash
-conda create -n FasterRisk python=3.9 # create a virtual environment
-conda activate FasterRisk # activate the virtual environment
-python -m pip install fasterrisk # pip install the fasterrisk package
+conda create -n FasterRisk python=3.11 pip
+conda activate FasterRisk
+python -m pip install --upgrade "fasterrisk>=0.2.0"
 ```
+
+To install directly from a checkout, run `python -m pip install .` in the
+repository root. The root `requirements.txt` installs the same local package.
 
 
 # Python Usage
-Please see the [example.ipynb](https://github.com/jiachangliu/FasterRisk/blob/main/docs/example.ipynb) jupyter notebook on GitHub or [Example Usage](https://fasterrisk.readthedocs.io/en/latest/example.html) on Read the Docs for a detailed tutorial on how to use FasterRisk in a python environment. The detailed descriptions of key functions can be found in the [API Reference](https://fasterrisk.readthedocs.io/en/latest/autoapi/index.html) on Read the Docs.
+Please see the [example.ipynb](https://github.com/interpretml/FasterRisk/blob/main/docs/example.ipynb) jupyter notebook on GitHub or [Example Usage](https://fasterrisk.readthedocs.io/en/latest/example.html) on Read the Docs for a detailed tutorial on how to use FasterRisk in a python environment. The detailed descriptions of key functions can be found in the [API Reference](https://fasterrisk.readthedocs.io/en/latest/autoapi/index.html) on Read the Docs.
 
 There are two major two classes for the users to interact with:
 - **RiskScoreOptimizer**
@@ -107,7 +113,7 @@ m.print_model_card()
 ```
 
 # R tutorial
-FasterRisk can also be easily used inside R. See the [R tutorial](https://github.com/jiachangliu/FasterRisk/blob/main/R_tutorial/README.md) on how to apply FasterRisk on an example dataset. 
+FasterRisk can also be easily used inside R. See the [R tutorial](https://github.com/interpretml/FasterRisk/blob/main/R_tutorial/README.md) on how to apply FasterRisk on an example dataset.
 
 # License
 
@@ -133,18 +139,3 @@ If you find our work useful in your research, please consider citing the followi
   year={2022}
 }
 ```
-
-<!-- # How to Build and Push to pypi-test and pypi
-```terminal
-rm dist/*
-poetry build
-poetry config repositories.test-pypi https://test.pypi.org/legacy/
-
-# push to pypi-test
-poetry publish -r test-pypi -u __token__ -p pypi-TOKEN
-python -m pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple fasterrisk
-
-# push to pypi
-poetry publish -u __token__ -p pypi-TOKEN
-
-``` -->

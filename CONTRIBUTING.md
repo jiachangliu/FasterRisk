@@ -43,7 +43,9 @@ If you are proposing a feature:
 Ready to contribute? Here's how to set up `fasterrisk` for local development.
 
 1. Download a copy of `fasterrisk` locally.
-2. Install `fasterrisk` using `poetry`:
+2. Use Python 3.11 or later and Poetry 2.2 or later. For the Jupyter
+   tools, use Python 3.11.5 or later. Install the locked dependencies and
+   the local package.
 
     ```console
     $ poetry install
@@ -58,6 +60,18 @@ Ready to contribute? Here's how to set up `fasterrisk` for local development.
 4. When you're done making changes, check that your changes conform to any code formatting requirements and pass any tests.
 
 5. Commit your changes and open a pull request.
+
+## Run the tests
+
+From the repository root, run `poetry run pytest`. The score card tests
+use generated data and can run independently with
+`poetry run pytest tests/test_score_visual.py`.
+
+The model regression tests use four CSV files under `tests/` that Git ignores.
+The example notebook links to `adult_train_data.csv`, `adult_test_data.csv`
+and `pima_original_data.csv`. The FICO tests also need `fico_data.csv` with
+`RiskPerformance` in the first column and the original binarized features
+in order. Use the same data splits when comparing numerical results.
 
 ## Build the documentation
 

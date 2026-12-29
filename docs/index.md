@@ -6,6 +6,7 @@
 :hidden:
 
 example.ipynb
+added_functionalities_example.ipynb
 changelog.md
 contributing.md
 conduct.md

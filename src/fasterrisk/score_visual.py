@@ -15,6 +15,12 @@ font_map = {
     'Roboto': os.path.join(current_dir, 'fonts/RobotoCondensed-Regular.ttf'),
 }
 
+def _text_size(font, text):
+    """Preserve the old layout's height from the font origin to the bottom."""
+    left, _, right, bottom = font.getbbox(text)
+    return right - left, bottom
+
+
 def save_img_to_pdf(img, path: str):
     img.save(path, "PDF", resolution=100.0)
 
@@ -85,10 +91,11 @@ def scrape_to_df(input_text: str) -> pd.DataFrame:
 def compute_cumulative(df: pd.DataFrame, feature_max_dict: Dict[str, float]) -> pd.DataFrame:
     df_sorted = df.sort_values(by=['feature', 'cutoff'], ascending=True)
     df_sorted['running_sum'] = df_sorted.groupby('feature')['points'].transform(lambda x: x[::-1].cumsum()[::-1])           # compute cumulative sum of points for each feature
-    df_interval = df_sorted[['feature', 'cutoff', 'running_sum']]
+    df_interval = df_sorted[['feature', 'cutoff', 'running_sum']].copy()
     df_interval.columns = ['feature', 'interval_upper', 'interval_points']
-    df_interval['interval_lower'] = df_interval.groupby('feature')['interval_upper'].shift(1)               # compute lower bound of each interval
-    df_interval['interval_lower'].fillna(float('-inf'), inplace=True)
+    df_interval['interval_lower'] = df_interval.groupby('feature')['interval_upper'].shift(
+        1, fill_value=-np.inf
+    )
     
     new_rows, max_features = [], []
     for feature, group in df_interval.groupby('feature'):           # compute bounds for intervals not included in the model, giving effectively +0 score, which only happen for the last interval        
@@ -102,7 +109,7 @@ def compute_cumulative(df: pd.DataFrame, feature_max_dict: Dict[str, float]) -> 
     new_df = pd.DataFrame(new_rows)
     result = pd.concat([df_interval, new_df], axis=0, ignore_index=True).sort_values(['feature', 'interval_lower'])
     result = result[['feature', 'interval_lower', 'interval_upper', 'interval_points']]
-    result.reset_index(inplace=True, drop=True)
+    result = result.reset_index(drop=True)
     
     for feature in max_features:
         change_idx = result[result['feature'] == feature].tail(1).index[0]          # change the upper bound of the last interval for features in max_features, this is because those features need to have a > sign to include every possible value, currently they have <= AND <
@@ -192,13 +199,6 @@ class ScoreCardVisualizer:
 
         return self.img
 
-    # def draw_footer(self, text=None):
-    #     if text is None:
-    #         text = f"Finally, add {int(self.needed_offset)} to score."
-    #     text_x = self.img_width / 2 - self.bigger_font.getsize(text)[0] / 2
-    #     text_y = (self.img_height - self.vertical_padding / 4) - self.bigger_font.getsize(text)[1] / 2
-    #     self.draw.text((text_x, text_y), text, font=self.bigger_font, fill="black")
-
     def make_frame(self):
         self.img = Image.new('RGB', (self.img_width, self.img_height), color='white')
         self.draw = ImageDraw.Draw(self.img)
@@ -248,7 +248,7 @@ class ScoreCardVisualizer:
 
     def calc_text_height(self, text):
         # assumes 1st line of text is large, 2nd line small
-        return self.bigger_font.getsize("hg")[1] + (len(text.split("\n"))-1) * self.smaller_font.getsize("hg")[1]
+        return _text_size(self.bigger_font, "hg")[1] + text.count("\n") * _text_size(self.smaller_font, "hg")[1]
 
     def draw_centered_text(self, upper_left, lower_right, text: str): 
         lines = text.split('\n')
@@ -260,8 +260,7 @@ class ScoreCardVisualizer:
 
         for i, line in enumerate(lines):            # draw each line centered within the rectangle
             text_y = top
-            line_width = self.smaller_font.getsize(line)[0]
-            line_height = self.smaller_font.getsize(line)[1]
+            line_width, line_height = _text_size(self.smaller_font, line)
             text_x = x + (xp - x) / 2 - line_width / 2
 
             if "-BOLD" in line:     # draw score with bolding
@@ -386,7 +385,7 @@ class TableVisualizer:
         self.draw_box_with_text(self.get_upper_left(row, 1), self.get_lower_right(row, 1), (200,200,200), f"{df_row['Risk']}%")
 
     def draw_centered_text(self, upper_left, lower_right, text, bolding = False, header = False):
-        line_width, line_height = self.bigger_font.getsize(text)
+        line_width, line_height = _text_size(self.bigger_font, text)
         x, y = upper_left
         xp, yp = lower_right
         text_x = x + (xp - x) / 2 - line_width / 2
@@ -416,7 +415,7 @@ class TableVisualizer:
         self.draw_centered_text(upper_left, lower_right, text, bolding = bolding, header = header)
 
     def draw_title(self, title):
-        line_width, line_height = self.title_font.getsize(title)
+        line_width, line_height = _text_size(self.title_font, title)
         x = self.img_width / 2 - line_width / 2
         y = self.vertical_padding/4 - line_height/2
         self.draw.text((x, y), title, font=self.title_font, fill="black")

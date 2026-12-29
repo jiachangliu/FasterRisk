@@ -95,7 +95,7 @@ class starRaySearchModel:
             tmp_support_mask[tmp_support_indices] = True
 
             # during rounding, two continuous solutions may be rounded to the same integer solution (integer support becomes a strict subset of continuous support); if so, we only keep the first one
-            tmp_support_mask_str = tmp_support_mask.tostring()
+            tmp_support_mask_str = tmp_support_mask.tobytes()
             if tmp_support_mask_str in sparseDiversePool_integer_support_mask_set:
                 continue
 

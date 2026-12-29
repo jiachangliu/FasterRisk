@@ -1,11 +1,9 @@
 import io
 from contextlib import redirect_stdout
-from typing import *
-import warnings
+from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from numpy.typing import *
 from PIL import Image
 from sklearn.base import BaseEstimator
 
@@ -33,7 +31,7 @@ def shift_coefficients(feature_offsets: pd.DataFrame, features_and_betas: List) 
         shifted coefficients
     """
     features = features_and_betas[0]
-    feature_offsets.set_index('feature', inplace = True)
+    feature_offsets = feature_offsets.set_index('feature')
     selected_features = np.asarray(features_and_betas[0])[get_support_indices(features_and_betas[1])]
     selected_features = np.unique([name.split('<=')[0] if 'isNaN' not in name else '' for name in selected_features])
     
@@ -55,30 +53,19 @@ def shift_coefficients(feature_offsets: pd.DataFrame, features_and_betas: List) 
     return features_and_betas[1]
         
 def get_max_features(X_train: pd.DataFrame) -> Dict[str, float]:
-    """
-    Get maximum features, helper for checking edge cases in risk score card
-
-    Returns
-    -------
-    Dict[str, float]
-        dictionary keyed by feature name and valued by the maximum value of the feature
-    """
+    """Find thresholds covering every row, leaving other upper bounds open."""
     feature_max_dict = {}
-    columns = list(X_train.columns)
-    for i in range(len(columns)):
-        binarized_feature = columns[i]
-        try:
-            next_binarized_feature = columns[i+1]
-        except IndexError:
-            split = binarized_feature.split('<=')    
-            feature_max_dict[split[0]] = float(split[1])            # if this is the last binarized feature, add
+    # BinBinarizer omits the largest value and only emits a missing-value
+    # indicator when needed. Neither column order nor a missing indicator
+    # tells us whether the largest available cutoff covers the whole feature.
+    for name, indicator in X_train.items():
+        feature, separator, cutoff = name.rpartition("<=")
+        if not separator:
             continue
-        if 'isNaN' in binarized_feature:
-            continue
-        split = binarized_feature.split('<=')
-        if 'isNaN' in next_binarized_feature:                                # if encountered a new feature, this assumes that bins for one feature is altogether
-            feature_max_dict[split[0]] = float(split[1])
-    
+        feature_max_dict.setdefault(feature, np.inf)
+        if indicator.all():
+            feature_max_dict[feature] = min(feature_max_dict[feature], float(cutoff))
+
     return feature_max_dict
 
 
@@ -312,11 +299,9 @@ class FasterRisk(BaseEstimator):
         """
         assert hasattr(self, 'is_fitted_'), "Please fit the model first"
         
-        feature_max_dict = get_max_features(X_train)
-        feature_names = list(X_train.columns)
-
         if isinstance(X_train, pd.DataFrame):
             X_train = X_train.to_numpy()
+        feature_max_dict = get_max_features(pd.DataFrame(X_train, columns=names))
         
         output = io.StringIO()
         with redirect_stdout(output):
@@ -326,19 +311,10 @@ class FasterRisk(BaseEstimator):
         risk_table = output_to_score_risk_df(card)
         score_intervals,  feature_offsets = output_to_score_intervals(card, feature_max_dict = feature_max_dict)
         
-        shifted_betas = shift_coefficients(feature_offsets, [feature_names, self.betas_[model_idx].copy()])        # perform shift to scores for better visualization
-        shifted_scores = X_train.dot(shifted_betas)
-        
-        shifted_scores = np.unique(shifted_scores)
-        
-        quantile_len = min(quantile_len, len(shifted_scores))
-        quantile_points = np.asarray(range(1, 1+quantile_len)) / quantile_len
-        shifted_scores = np.quantile(shifted_scores, quantile_points, method = 'closest_observation')
-        
-        try:
-            risk_table['Score'] = shifted_scores                        # update scores in risk table
-        except ValueError:
-            warnings.warn("Unable to update scores in risk table using shifts, please check if quantile_len is too large. Larger training set can generally support larger quantile_len.")
+        # Each displayed feature subtracts its minimum points. Apply the same
+        # constant to the classifier's scores so each risk stays paired with
+        # its score, including combinations absent from the training rows.
+        risk_table["Score"] -= feature_offsets["interval_points"].sum()
 
         scv = ScoreCardVisualizer(score_intervals)
         tbv = TableVisualizer(risk_table)

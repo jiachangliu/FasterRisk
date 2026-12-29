@@ -1,6 +1,15 @@
 # Changelog
 
 <!--next-version-placeholder-->
+
+## v0.2.0 (2026-12-29)
+
+- Require Python 3.11 or later. Create a new environment before upgrading from Python 3.8–3.10.
+- Update Pillow, Requests, urllib3, certifi, scikit-learn and the notebook dependencies. The root requirements file now installs the local project.
+- Preserve the score card layout on Pillow 13 and the open-ended score intervals on pandas 3. Use NumPy's supported byte conversion for model deduplication.
+- Render multi-feature cards without requiring missing-value columns. Shift the score scale by the same amount as the displayed points so each score retains its predicted risk.
+- Add regression tests for score cards and PNG and PDF exports. Allow small floating-point rounding differences in the two training loss comparisons.
+
 ## v0.1.8 (07/23/2024)
 
 - Add the functionality of obtaining groupIndex from binary feature names.
