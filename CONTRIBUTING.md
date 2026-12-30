@@ -85,6 +85,27 @@ build/docs-venv/bin/python -m pip install -r docs/requirements.txt
 build/docs-venv/bin/python -m sphinx -b html docs docs/_build/html
 ```
 
+## Publish a release
+
+The [Publish FasterRisk workflow](https://github.com/interpretml/FasterRisk/actions/workflows/publish.yml)
+runs manually from `main`. Use the commit containing the final version and
+metadata. Run the full regression suite before release. The workflow checks
+both distributions and runs the self-contained score card tests against the
+installed wheel.
+
+1. Run `check` to build and inspect the files without publishing.
+2. Run `testpypi` and verify the release on
+   [TestPyPI](https://test.pypi.org/project/fasterrisk/).
+3. Run `pypi` from the same revision. The workflow checks the SHA-256 of
+   each file against that version on TestPyPI before requesting a review
+   in the GitHub `pypi` environment. Review the commit and files before
+   allowing the upload.
+
+Both indexes use [Trusted Publishing](https://docs.pypi.org/trusted-publishers/).
+The GitHub publisher on each project uses owner `interpretml`, repository
+`FasterRisk` and workflow filename `publish.yml`. Set the environment to
+`testpypi` on TestPyPI and `pypi` on PyPI. No API tokens are needed.
+
 ## Pull Request Guidelines
 
 Before you submit a pull request, check that it meets these guidelines:
