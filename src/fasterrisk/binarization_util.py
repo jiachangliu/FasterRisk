@@ -144,7 +144,6 @@ class BinBinarizer(_BaseEncoder):
             col_value = df[col]
             
             if col_value.isnull().sum() > 0:
-                tmp_num_thresholds -= 1
                 binarizers.append({                 # need to keep track of NaN for every column
                     'name': f"{col}_isNaN",
                     'col': col,
