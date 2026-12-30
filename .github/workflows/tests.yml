@@ -1,0 +1,107 @@
+name: Test FasterRisk
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build wheel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Build the wheel from the source distribution
+        run: |
+          python -m pip install build==1.6.1 poetry-core==2.5.0
+          python -m build --no-isolation
+          sha256sum dist/*.whl
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheel
+          path: dist/*.whl
+          if-no-files-found: error
+          retention-days: 7
+
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        python: ['3.11', '3.12', '3.13', '3.14']
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      VECLIB_MAXIMUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wheel
+          path: dist
+      - name: Create a clean virtual environment
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          import venv
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "wheel-test"
+          venv.create(root, with_pip=True)
+          with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as path:
+              print(root / ("Scripts" if os.name == "nt" else "bin"), file=path)
+      - name: Install the wheel and check dependencies
+        shell: bash
+        run: |
+          python -I -m pip install dist/*.whl 'pytest>=9.0.3,<10'
+          python -I -m pip check
+          python -I - <<'PY'
+          import sys
+          from pathlib import Path
+          import fasterrisk
+
+          print(sys.version, fasterrisk.__file__)
+          assert sys.prefix != sys.base_prefix
+          assert Path(fasterrisk.__file__).is_relative_to(sys.prefix)
+          PY
+      - name: Download and verify test datasets
+        timeout-minutes: 5
+        run: python -I tests/download_test_data.py
+      - name: Run the full test suite
+        run: python -I -m pytest -W error -q --durations=5 --junitxml=results.xml tests
+      - name: Verify test count and report results
+        shell: python
+        run: |
+          import os
+          from xml.etree import ElementTree
+
+          cases = ElementTree.parse("results.xml").findall(".//testcase")
+          skipped = sum(case.find("skipped") is not None for case in cases)
+          passed = len(cases) - skipped
+          summary = f"{passed} of {len(cases)} tests passed"
+          print(summary)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as report:
+              print(summary, file=report)
+          if skipped or passed < 25:
+              raise SystemExit("Expected at least 25 passing tests and no skips.")

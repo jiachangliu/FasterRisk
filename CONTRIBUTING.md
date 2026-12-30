@@ -79,6 +79,13 @@ verifying the download. Git ignores all four CSVs.
 To run the score card and missing-value tests without downloading any data,
 use `poetry run python -m pytest tests/test_score_visual.py tests/test_binarizer_missing.py`.
 
+The [Test FasterRisk workflow](https://github.com/interpretml/FasterRisk/actions/workflows/tests.yml)
+runs on pushes to `main`, on pull requests, and on manual runs. It builds one
+wheel and tests it in fresh environments on Linux, macOS, and Windows with
+Python 3.11 through 3.14. Each job downloads and verifies its own test data.
+The workflow treats warnings as errors and requires at least 25 passing
+tests with no skips.
+
 ## Build the documentation
 
 The documentation uses a separate Python 3.13 environment. From the repository
