@@ -63,15 +63,21 @@ Ready to contribute? Here's how to set up `fasterrisk` for local development.
 
 ## Run the tests
 
-From the repository root, run `poetry run pytest`. The score card tests
-use generated data and can run independently with
-`poetry run pytest tests/test_score_visual.py`.
+After installing the project, run these commands from the repository root.
 
-The model regression tests use four CSV files under `tests/` that Git ignores.
-The example notebook links to `adult_train_data.csv`, `adult_test_data.csv`
-and `pima_original_data.csv`. The FICO tests also need `fico_data.csv` with
-`RiskPerformance` in the first column and the original binarized features
-in order. Use the same data splits when comparing numerical results.
+```sh
+poetry run python tests/download_test_data.py
+poetry run python -m pytest
+```
+
+The first command downloads the Adult training and test splits, PIMA, and
+FICO from Google Drive into `tests/`. It converts FICO to comma-separated
+values with `RiskPerformance` first and checks the SHA-256 of each CSV.
+Rerunning it skips verified files and replaces a mismatched file only after
+verifying the download. Git ignores all four CSVs.
+
+To run the score card and missing-value tests without downloading any data,
+use `poetry run python -m pytest tests/test_score_visual.py tests/test_binarizer_missing.py`.
 
 ## Build the documentation
 
