@@ -50,13 +50,13 @@ We introduce an approach for efficiently producing a collection of high-quality 
 
 # Installation
 
-FasterRisk 0.2.0 requires Python 3.11 or later. If you use Python 3.8–3.10,
+FasterRisk 0.2.0 and later require Python 3.11 or newer. If you use Python 3.8–3.10,
 create a new environment before upgrading.
 
 ```bash
 conda create -n FasterRisk python=3.11 pip
 conda activate FasterRisk
-python -m pip install --upgrade "fasterrisk>=0.2.0"
+python -m pip install --upgrade "fasterrisk>=0.2.1"
 ```
 
 To install directly from a checkout, run `python -m pip install .` in the

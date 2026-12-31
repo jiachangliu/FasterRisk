@@ -2,6 +2,11 @@
 
 <!--next-version-placeholder-->
 
+## v0.2.1 (2026-12-31)
+
+- Fix an `UnboundLocalError` in `BinBinarizer.fit` when the first feature contains missing values. The missing-value indicator is separate from the numeric threshold limit. Thanks to @HarshineeSriram for reporting the bug in [#13](https://github.com/interpretml/FasterRisk/pull/13).
+- Test the installed wheel on Linux, macOS and Windows with Python 3.11–3.14 before publishing.
+
 ## v0.2.0 (2026-12-29)
 
 - Require Python 3.11 or later. Create a new environment before upgrading from Python 3.8–3.10.

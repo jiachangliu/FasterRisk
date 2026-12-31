@@ -1,6 +1,6 @@
 [project]
 name = "fasterrisk"
-version = "0.2.0"
+version = "0.2.1"
 description = "Create sparse and accurate risk scoring systems!"
 authors = [
     {name = "Jiachang Liu", email = "jiachang.liu@psu.edu"},
