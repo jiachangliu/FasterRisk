@@ -5,13 +5,19 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      verify_testpypi:
+        description: Require the release files to match the copies on TestPyPI
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build wheel
+    name: Build and check distributions
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -21,15 +27,34 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
-      - name: Build the wheel from the source distribution
+      - name: Build and check the source distribution and wheel
         run: |
-          python -m pip install build==1.6.1 poetry-core==2.5.0
+          python -m pip install build==1.6.1 poetry-core==2.5.0 twine==7.0.0
           python -m build --no-isolation
-          sha256sum dist/*.whl
+          python -m twine check --strict dist/*
+          sha256sum dist/* | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Require the same release files on TestPyPI before production
+        if: inputs.verify_testpypi
+        shell: python
+        run: |
+          import hashlib
+          import json
+          from pathlib import Path
+          import tomllib
+          from urllib.request import urlopen
+
+          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
+          url = f"https://test.pypi.org/pypi/fasterrisk/{version}/json"
+          with urlopen(url, timeout=30) as response:
+              files = json.load(response)["urls"]
+          expected = {f["filename"]: f["digests"]["sha256"] for f in files}
+          for path in Path("dist").iterdir():
+              if hashlib.sha256(path.read_bytes()).hexdigest() != expected.get(path.name):
+                  raise SystemExit(f"{path.name} is missing or differs on TestPyPI.")
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wheel
-          path: dist/*.whl
+          name: distributions
+          path: dist/
           if-no-files-found: error
           retention-days: 7
 
@@ -58,7 +83,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: wheel
+          name: distributions
           path: dist
       - name: Create a clean virtual environment
         shell: python
@@ -98,10 +123,11 @@ jobs:
 
           cases = ElementTree.parse("results.xml").findall(".//testcase")
           skipped = sum(case.find("skipped") is not None for case in cases)
-          passed = len(cases) - skipped
+          failed = sum(case.find("failure") is not None or case.find("error") is not None for case in cases)
+          passed = len(cases) - skipped - failed
           summary = f"{passed} of {len(cases)} tests passed"
           print(summary)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as report:
               print(summary, file=report)
-          if skipped or passed < 25:
-              raise SystemExit("Expected at least 25 passing tests and no skips.")
+          if passed != len(cases) or passed < 25:
+              raise SystemExit("Expected at least 25 tests with no failures, errors, or skips.")

@@ -102,11 +102,13 @@ build/docs-venv/bin/python -m sphinx -b html docs docs/_build/html
 
 The [Publish FasterRisk workflow](https://github.com/interpretml/FasterRisk/actions/workflows/publish.yml)
 runs manually from `main`. Use the commit containing the final version and
-metadata. Run the full regression suite before release. The workflow checks
-both distributions and runs the self-contained score card tests against the
-installed wheel.
+metadata. Each run calls the same workflow as regular testing. It builds
+the source archive and wheel once, checks both with Twine, and tests the
+installed wheel in all 12 environments. Both publishing jobs require these
+checks to succeed. The selected job uploads the same files that passed
+verification.
 
-1. Run `check` to build and inspect the files without publishing.
+1. Run `check` to build and test the files without publishing.
 2. Run `testpypi` and verify the release on
    [TestPyPI](https://test.pypi.org/project/fasterrisk/).
 3. Run `pypi` from the same revision. The workflow checks the SHA-256 of

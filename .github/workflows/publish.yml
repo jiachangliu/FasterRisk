@@ -17,59 +17,17 @@ on:
 permissions: {}
 
 jobs:
-  build:
+  verify:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.11'
-      - name: Build and check the source distribution and wheel
-        run: |
-          python -m pip install build==1.6.1 poetry-core==2.5.0 twine==7.0.0
-          python -m build --no-isolation
-          python -m twine check --strict dist/*
-          sha256sum dist/* | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Test the installed wheel in a clean environment
-        run: |
-          python -m venv "$RUNNER_TEMP/wheel-test"
-          source "$RUNNER_TEMP/wheel-test/bin/activate"
-          python -m pip install dist/*.whl 'pytest>=9.0.3,<10'
-          python -m pip check
-          python -m pytest -q tests/test_score_visual.py
-      - name: Require the same release files on TestPyPI before production
-        if: inputs.target == 'pypi'
-        shell: python
-        run: |
-          import hashlib
-          import json
-          from pathlib import Path
-          import tomllib
-          from urllib.request import urlopen
-
-          version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-          url = f"https://test.pypi.org/pypi/fasterrisk/{version}/json"
-          with urlopen(url, timeout=30) as response:
-              files = json.load(response)["urls"]
-          expected = {f["filename"]: f["digests"]["sha256"] for f in files}
-          for path in Path("dist").iterdir():
-              if hashlib.sha256(path.read_bytes()).hexdigest() != expected.get(path.name):
-                  raise SystemExit(f"{path.name} is missing or differs on TestPyPI.")
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: distributions
-          path: dist/
-          if-no-files-found: error
-          retention-days: 7
+    uses: ./.github/workflows/tests.yml
+    with:
+      verify_testpypi: ${{ inputs.target == 'pypi' }}
 
   testpypi:
-    if: inputs.target == 'testpypi'
-    needs: build
+    needs: verify
+    if: inputs.target == 'testpypi' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
     environment:
       name: testpypi
@@ -86,8 +44,8 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 
   pypi:
-    if: inputs.target == 'pypi'
-    needs: build
+    needs: verify
+    if: inputs.target == 'pypi' && needs.verify.result == 'success'
     runs-on: ubuntu-24.04
     environment:
       name: pypi
